@@ -102,11 +102,8 @@
       options: { shouldCreateUser: true }
     });
     if (error) {
-      if (/rate|too many|seconds|minute/i.test(error.message)) {
-        setMsg('Terlalu sering meminta kode. Tunggu beberapa saat lalu coba lagi.', 'err');
-      } else {
-        setMsg('Kode belum bisa dikirim. Coba lagi nanti.', 'err');
-      }
+      // DEBUG sementara: tampilkan error asli dari Supabase
+      setMsg('DEBUG | code: ' + (error.code || '-') + ' | status: ' + (error.status || '-') + ' | ' + error.message, 'err');
       return false;
     }
     return true;
