@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masuk • Simulasi TO UTBK 2027</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; background: #F4ECE1; color: #1F3D2B; margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+  .card { background: #FAF6F0; border: 1px solid #E2D5C3; border-radius: 20px; padding: 28px; max-width: 380px; width: 100%; box-sizing: border-box; box-shadow: 0 4px 16px rgba(31, 61, 43, 0.08); }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  p { font-size: 14px; line-height: 1.5; margin: 0 0 16px; opacity: 0.85; }
+  label { font-size: 13px; font-weight: 600; display: block; margin-bottom: 6px; }
+  input { width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid #E2D5C3; border-radius: 12px; font-size: 15px; background: #fff; color: #1F3D2B; }
+  input:focus { outline: 2px solid #C8A27A; }
+  button { width: 100%; margin-top: 14px; padding: 12px; border: 0; border-radius: 12px; background: #1F3D2B; color: #F4ECE1; font-weight: 700; font-size: 15px; cursor: pointer; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  button.link { background: none; color: #1F3D2B; text-decoration: underline; font-weight: 600; font-size: 13px; margin-top: 10px; padding: 4px 0; width: auto; display: block; }
+  button.link:disabled { text-decoration: none; }
+  .msg { font-size: 13px; margin-top: 12px; min-height: 18px; }
+  .err { color: #9F1239; }
+  .ok { color: #166534; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="card">
+
+  <div id="step-email">
+    <h1>Masuk ke Simulasi TO</h1>
+    <p>Masukkan email Anda. Kami akan mengirim kode OTP ke email tersebut.</p>
+    <form id="form-email">
+      <label for="email">Email</label>
+      <input id="email" type="email" required autocomplete="email" placeholder="nama@email.com">
+      <button id="btn-send" type="submit">Kirim kode OTP</button>
+    </form>
+  </div>
+
+  <div id="step-otp" class="hidden">
+    <h1>Masukkan kode OTP</h1>
+    <p>Kode dikirim ke <strong id="show-email"></strong>. Cek juga folder spam.</p>
+    <form id="form-otp">
+      <label for="otp">Kode OTP</label>
+      <input id="otp" inputmode="numeric" autocomplete="one-time-code" required placeholder="Kode dari email">
+      <button id="btn-verify" type="submit">Verifikasi</button>
+    </form>
+    <button id="btn-resend" class="link" type="button" disabled>Kirim ulang kode</button>
+    <button id="btn-back" class="link" type="button">Ganti email</button>
+  </div>
+
+  <div id="step-done" class="hidden">
+    <h1>Berhasil masuk</h1>
+    <p>Anda masuk sebagai <strong id="done-email"></strong>.</p>
+    <button id="btn-logout" type="button">Keluar</button>
+  </div>
+
+  <div id="msg" class="msg"></div>
+</div>
+
+<script>
+  // Nilai ini adalah publishable key, memang aman dipakai di browser.
+  const SUPABASE_URL = 'https://chhhndrodkvcfqpkinbs.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_zu2X57faYlOdC4TEDC0q6A_mKgHK51o';
+
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+  let currentEmail = '';
+  let cooldownTimer = null;
+
+  function setMsg(text, cls) {
+    const el = document.getElementById('msg');
+    el.textContent = text;
+    el.className = 'msg ' + (cls || '');
+  }
+
+  function showStep(id) {
+    ['step-email', 'step-otp', 'step-done'].forEach(function (s) {
+      document.getElementById(s).classList.toggle('hidden', s !== id);
+    });
+  }
+
+  function startCooldown() {
+    let sisa = 60;
+    const btn = document.getElementById('btn-resend');
+    btn.disabled = true;
+    clearInterval(cooldownTimer);
+    btn.textContent = 'Kirim ulang kode (' + sisa + ' dtk)';
+    cooldownTimer = setInterval(function () {
+      sisa--;
+      if (sisa <= 0) {
+        clearInterval(cooldownTimer);
+        btn.disabled = false;
+        btn.textContent = 'Kirim ulang kode';
+      } else {
+        btn.textContent = 'Kirim ulang kode (' + sisa + ' dtk)';
+      }
+    }, 1000);
+  }
+
+  async function kirimOtp(email) {
+    const { error } = await sb.auth.signInWithOtp({
+      email: email,
+      options: { shouldCreateUser: true }
+    });
+    if (error) {
+      setMsg('Kode belum bisa dikirim. Coba lagi nanti.', 'err');
+      return false;
+    }
+    return true;
+  }
+
+  // Pesan dibuat umum agar tidak membocorkan apakah email tertentu terdaftar.
+  document.getElementById('form-email').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const email = document.getElementById('email').value.trim().toLowerCase();
+    const btn = document.getElementById('btn-send');
+    btn.disabled = true;
+    setMsg('Mengirim kode...');
+    const ok = await kirimOtp(email);
+    btn.disabled = false;
+    if (ok) {
+      currentEmail = email;
+      document.getElementById('show-email').textContent = email;
+      showStep('step-otp');
+      setMsg('Jika email valid, kode OTP sudah dikirim.', 'ok');
+      startCooldown();
+    }
+  });
+
+  document.getElementById('form-otp').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const token = document.getElementById('otp').value.trim();
+    const btn = document.getElementById('btn-verify');
+    btn.disabled = true;
+    setMsg('Memverifikasi...');
+    const { data, error } = await sb.auth.verifyOtp({
+      email: currentEmail,
+      token: token,
+      type: 'email'
+    });
+    btn.disabled = false;
+    if (error) {
+      setMsg('Kode salah atau sudah kedaluwarsa.', 'err');
+      return;
+    }
+    document.getElementById('done-email').textContent = data.user.email;
+    showStep('step-done');
+    setMsg('');
+  });
+
+  document.getElementById('btn-resend').addEventListener('click', async function () {
+    setMsg('Mengirim ulang kode...');
+    const ok = await kirimOtp(currentEmail);
+    if (ok) {
+      setMsg('Kode baru sudah dikirim.', 'ok');
+      startCooldown();
+    }
+  });
+
+  document.getElementById('btn-back').addEventListener('click', function () {
+    clearInterval(cooldownTimer);
+    document.getElementById('otp').value = '';
+    showStep('step-email');
+    setMsg('');
+  });
+
+  document.getElementById('btn-logout').addEventListener('click', async function () {
+    await sb.auth.signOut();
+    document.getElementById('email').value = '';
+    showStep('step-email');
+    setMsg('Anda sudah keluar.', 'ok');
+  });
+
+  // Jika sudah pernah masuk, langsung tampilkan status masuk.
+  sb.auth.getSession().then(function (res) {
+    const session = res.data.session;
+    if (session) {
+      document.getElementById('done-email').textContent = session.user.email;
+      showStep('step-done');
+    }
+  });
+</script>
+</body>
+</html>
