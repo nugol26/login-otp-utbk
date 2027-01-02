@@ -1775,12 +1775,14 @@
   function evGabung(a) { return a.length < 2 ? a.join('') : a.length === 2 ? a.join(' dan ') : a.slice(0, -1).join(', ') + ', dan ' + a[a.length - 1]; }
   // Membandingkan TO awal dengan TO akhir, mulai TO ketiga, dari hasil yang sudah disetarakan tingkat kesulitannya di server.
   // Batas 12 poin dari hitungan siswa tiruan (dokumen Riset evaluasi siswa). "Turun" sengaja tidak pernah disebut.
-  const EV_BATAS_NAIK = 12;
+  // Di TO ketiga yang dibandingkan baru satu TO lawan satu TO, jadi kebetulannya lebih besar dan batasnya dinaikkan:
+  // siswa yang kemampuannya tetap salah disebut membaik turun dari 13% menjadi 5% (demo akun asli, 2 Jan 2027).
+  const EV_BATAS_NAIK = 12, EV_BATAS_NAIK_AWAL = 17;
   function evMembaik(to) {
     const v = to.map(function (t) { return (statusTO[t.id] || {}).setara; });
     if (v.length < 3 || v.some(function (x) { return typeof x !== 'number'; })) return false;
     const h = Math.floor(v.length / 2), rata = function (a) { return a.reduce(function (p, q) { return p + q; }, 0) / a.length; };
-    return rata(v.slice(-h)) - rata(v.slice(0, h)) >= EV_BATAS_NAIK;
+    return rata(v.slice(-h)) - rata(v.slice(0, h)) >= (v.length === 3 ? EV_BATAS_NAIK_AWAL : EV_BATAS_NAIK);
   }
   // Penyebab salah dijumlah dari semua TO. Selisih 2 soal atau kurang dianggap seri, jadi dua-duanya disebut.
   function evPenyebab(to) {
