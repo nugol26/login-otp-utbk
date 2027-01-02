@@ -1791,7 +1791,9 @@
   }
   function evKesimpulan(to, latih) {
     const kini = to[to.length - 1], sebab = evPenyebab(to), isi = function (j, p) { return '<section class="ev-simpul"><h3>' + j + '</h3>' + p.filter(Boolean).map(function (x) { return '<p>' + x + '</p>'; }).join('') + '</section>'; };
-    if (kini.benar === kini.total) return isi('Semua jawabanmu benar', ['Pertahankan cara belajarmu, lalu lanjut ke TO berikutnya.']);
+    if (kini.benar === kini.total) return to.length > 1
+      ? isi('Semua jawabanmu di TO terakhir benar', [latih.length ? 'Daftar di atas tinggal materi dari TO sebelumnya.' : '', 'Pertahankan cara belajarmu, lalu lanjut ke TO berikutnya.'])
+      : isi('Semua jawabanmu benar', ['Pertahankan cara belajarmu, lalu lanjut ke TO berikutnya.']);
     const sama = function (f) { return sebab.map(function (x) { return x.m[f].toLowerCase(); }).join(' dan '); };
     const kenapa = sebab.length ? 'Soalmu paling sering meleset karena ' + sama('sebab') + '.' : '', caranya = sebab.length ? EV_LATIHAN[sebab[0].m.k] : '';
     const satu = ['pelajari', 'cepat', 'ulang'].map(function (g) { return evPenting(latih, to, g)[0]; }).filter(function (x) { return x && x.kemampuan && !/^(Belum ditandai|Materi lain)$/.test(x.kemampuan); })[0];
