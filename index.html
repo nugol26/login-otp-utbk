@@ -401,7 +401,6 @@
 
 
   /* ==================== Mikrocek dan Remedial: satu soal per layar ==================== */
-  #watermark { position: fixed; inset: 0; z-index: 61; display: none; flex-wrap: wrap; align-content: space-around; justify-content: space-around; overflow: hidden; pointer-events: none; transform: rotate(-24deg) scale(1.4); opacity: .07; color: #1F3D2B; } html.fk-terbuka #watermark { display: flex; } html.dark #watermark { color: #F4ECE1; } #watermark span { padding: 18px 24px; font-size: 13px; font-weight: 700; white-space: nowrap; }
   html.fk-terbuka .fk { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } html.fk-terbuka .fk input { -webkit-user-select: text; user-select: text; }
   @media print { html.fk-terbuka body { display: none !important; } }
   .fk { --fk-panel: #1F3D2B; --fk-sudah: #1F3D2B; --fk-sudah-teks: #F4ECE1; --fk-benar: #2F5A3D; --fk-benar-garis: #4F7A5C; --fk-benar-bg: #EDF2EA;
@@ -449,7 +448,7 @@
   .fk-soal:not(.semua) .fk-lain { display: none; }
   .fk .fk-teks-tombol { align-self: flex-start; min-height: 44px; font-size: 13.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
   .fk-bahas { border-top: 1px solid var(--border); padding-top: 14px; }
-  .fk-bahas h2 { font-size: 14.5px; font-weight: 700; margin-bottom: 6px; }
+  .fk-bahas h2 { font-size: 14.5px; font-weight: 700; margin-bottom: 6px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; } .fk-bahas h2 small { font-size: 12px; font-weight: 500; color: var(--fk-halus); }
   .fk-bahas div { font-size: 15px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
   @media (max-width: 999px) { .fk .fk-hanya-lebar { display: none; } }
   .fk .fk-garis { width: 100%; min-height: 52px; border: 1.5px solid var(--text); border-radius: 10px; font-size: 15px; font-weight: 700; }
@@ -2105,20 +2104,15 @@
     document.getElementById('fokus').classList.remove('hidden');
     // Tombol kembali di ponsel menutup layar ini, bukan keluar dari halaman.
     if (baru) { try { history.pushState({ fokus: 1 }, ''); } catch (e) { /* diabaikan */ } }
-    pasangWatermark();
     fkGambar(true);
     document.getElementById('fokus').focus({ preventScroll: true });
     layarPenuh(true);
   }
-  // Perlindungan soal, sama seperti halaman ujian: watermark identitas dan soal tidak bisa disalin atau dicetak.
+  // Perlindungan soal, sama seperti halaman ujian: soal tidak bisa disalin atau dicetak.
+  // Watermark yang menimpa soal dihapus karena mengganggu baca (pemilik, 2 Jan 2027). Gantinya nomor peserta kecil di baris judul Pembahasan,
+  // jadi foto pembahasan yang tersebar tetap menunjukkan asalnya.
   // Ini pencegahan, bukan jaminan. Foto dari perangkat lain tidak bisa dicegah.
   let nomorPeserta = '';
-  function pasangWatermark() {
-    const teks = [nomorPeserta, emailUser].filter(Boolean).join('  \u00b7  ');
-    let w = document.getElementById('watermark');
-    if (!w) { w = document.createElement('div'); w.id = 'watermark'; w.setAttribute('aria-hidden', 'true'); document.body.appendChild(w); }
-    w.innerHTML = new Array(61).join('<span>' + esc(teks) + '</span>');
-  }
   // Kotak isian tetap bisa dipakai seperti biasa.
   function jagaSoal(e) { if (fk && !(e.target.closest && e.target.closest('input, textarea'))) e.preventDefault(); }
   ['contextmenu', 'copy', 'cut', 'dragstart', 'selectstart'].forEach(function (n) { document.addEventListener(n, jagaSoal); });
@@ -2198,7 +2192,7 @@
     return isi + (adaLain ? '<button type="button" class="fk-teks-tombol fk-hanya-hp" data-fk="semua">' + (fk.semua ? 'Ringkas pilihan' : 'Lihat semua pilihan') + '</button>' : '');
   }
   function fkBahas(teks) {
-    return '<div class="fk-bahas"><h2>Pembahasan</h2><div>' + fm(teks || 'Belum ada pembahasan.') + '</div><button type="button" class="lapor-soal" data-masukan="soal">Laporkan soal ini</button></div>';
+    return '<div class="fk-bahas"><h2>Pembahasan' + (nomorPeserta ? '<small aria-hidden="true">' + esc(nomorPeserta) + '</small>' : '') + '</h2><div>' + fm(teks || 'Belum ada pembahasan.') + '</div><button type="button" class="lapor-soal" data-masukan="soal">Laporkan soal ini</button></div>';
   }
   function fkJudulSoal(s, status, ok) {
     const topik = s.topic || (s.konten || {}).topic;
