@@ -1931,8 +1931,9 @@
   ];
   const CONTOH_TREN = [{ id: '', skor: { PU: 45, PK: 30, PM: 38 } }, { id: '', skor: { PU: 58, PK: 46, PM: 42 } }, { id: '', skor: { PU: 66, PK: 52, PM: 60 } }, { id: '', skor: { PU: 80, PK: 63, PM: 71 } }];
   function gambarGrafik(titik) {
-    const ringkas = window.innerWidth < 700 && titik.length <= 5;   // muat di layar HP tanpa digeser
-    const L = ringkas ? 30 : 44, A = ringkas ? 16 : 24, T = 12, B = 28, W = ringkas ? 330 : 560, H = ringkas ? 250 : 300;
+    const ringkas = titik.length <= 5;   // muat tanpa digeser, dan angka sumbunya terbaca (dulu hanya 7 px di tablet)
+    const HP = window.innerWidth < 1200, kecil = window.innerWidth < 380;
+    const L = ringkas ? 30 : 44, A = ringkas ? 16 : 24, T = 12, B = 28, W = ringkas ? (kecil ? 290 : HP ? 330 : 430) : 560, H = ringkas ? (kecil ? 230 : HP ? 250 : 270) : 300;
     const lebar = W - L - A, tinggi = H - T - B;
     const x = function (i) { return L + (lebar * i) / (titik.length - 1); };
     const y = function (v) { return T + tinggi - (tinggi * Math.max(0, Math.min(100, v))) / 100; };
